@@ -103,11 +103,6 @@ jobs:
     if: always() && needs.test.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
-      - name: Download zipped report
-        uses: actions/download-artifact@v4
-        with:
-          name: allure-results-and-report
-
       - name: Send report by email
         uses: dawidd6/action-send-mail@v3
         with:
@@ -138,8 +133,6 @@ jobs:
                 Branch: ${{ github.ref_name }} &middot; Commit: ${{ github.sha }}<br>
                 Trigger: ${{ github.event_name }} &middot;
                 <a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">Workflow run</a><br>
-                The zipped report is attached - unzip it and serve it with a local web server
-                (for example <code>npx serve</code>), because Allure does not work from file:// URLs.
+                The full report with screenshots is at the link above; the zipped copy is in the run's Artifacts (kept 14 days).
               </p>
             </div>
-          attachments: allure-report.zip
