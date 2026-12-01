@@ -1,0 +1,13 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- parallel="methods": every test method (and every data-provider row) gets its own Chrome. Change thread-count to taste. -->
+<suite name="IBOTIX.AI QA Suite" verbose="1" parallel="methods" thread-count="4" data-provider-thread-count="4">
+    <listeners>
+        <listener class-name="com.ibotix.utils.RetryTransformer"/>
+        <listener class-name="com.ibotix.utils.AllureSupport"/>
+    </listeners>
+    <test name="Website regression">
+        <packages>
+            <package name="com.ibotix.tests"/>
+        </packages>
+    </test>
+</suite>

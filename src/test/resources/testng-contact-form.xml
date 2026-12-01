@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Quick run of only the contact form tests:  mvn test -Dsuite=src/test/resources/testng-contact-form.xml -->
+<suite name="IBOTIX.AI Contact Form" verbose="1" parallel="methods" thread-count="4" data-provider-thread-count="4">
+    <listeners>
+        <listener class-name="com.ibotix.utils.RetryTransformer"/>
+        <listener class-name="com.ibotix.utils.AllureSupport"/>
+    </listeners>
+    <test name="Contact form">
+        <classes>
+            <class name="com.ibotix.tests.ContactFormTests"/>
+            <class name="com.ibotix.tests.ContactFormFieldTests"/>
+        </classes>
+    </test>
+</suite>
