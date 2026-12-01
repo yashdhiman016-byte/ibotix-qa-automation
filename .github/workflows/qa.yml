@@ -86,12 +86,16 @@ jobs:
   publish:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.deployment.outcome }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy report to GitHub Pages
         id: deployment
+        # Pages is unavailable for private repos on the free plan: do not fail the run, the email still goes out.
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
   email:
@@ -126,9 +130,9 @@ jobs:
                 <tr><td style="color:#57606a">Skipped</td><td><b>${{ needs.test.outputs.skipped }}</b></td></tr>
               </table>
               <p>
-                <a href="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+                <a href="${{ needs.publish.outputs.deployed == 'success' && format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) || format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}"
                    style="background:#0969da;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">
-                  Open the Allure report (with screenshots)</a>
+                  ${{ needs.publish.outputs.deployed == 'success' && 'Open the Allure report (with screenshots)' || 'Open the workflow run (report in Artifacts)' }}</a>
               </p>
               <p style="color:#57606a">
                 Branch: ${{ github.ref_name }} &middot; Commit: ${{ github.sha }}<br>
