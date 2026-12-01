@@ -24,8 +24,6 @@ Other site: `-DbaseUrl=https://staging.example.com`. Change parallelism in `src/
 | `HomePageTests` | title, H1, header, CTAs, footer, logo |
 | `NavigationTests` | menus, menu links, all 23 pages load, 404 page |
 | `LinksTests` | internal/external link health, `rel=noopener` |
-| `SeoAndQualityTests` | title/description, one H1, meta tags, image alt, console errors, robots, sitemap, HTTPS, load time |
-| `SecurityTests` | HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy |
 | `ResponsiveTests` | no sideways scroll on 7 pages x 4 screen sizes, mobile menu |
 | `ContactAndChatbotTests` | office addresses, chatbot open/close |
 | `ContactFormTests` | form UI, empty/whitespace submit, layout, security |
