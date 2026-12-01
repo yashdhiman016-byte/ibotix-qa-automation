@@ -16,7 +16,9 @@ import java.util.List;
  */
 public class ContactFormPage {
 
+    // Page Object Model: all locators and form actions live here, so tests stay short and a UI change is fixed in one place.
     public static final String PATH = "/company/contact-us";
+    // The form is a HubSpot embed, i.e. inside an <iframe>; Selenium must switch into it before touching any field.
     private static final String FRAME = "iframe[src*='hsforms']";
 
     private final WebDriver driver;
@@ -29,6 +31,7 @@ public class ContactFormPage {
 
     // ---------- navigation ----------
 
+    // Opens the contact page and switches into the form iframe.
     public ContactFormPage open() {
         driver.get(Config.BASE_URL + PATH);
         switchToForm();
@@ -44,6 +47,7 @@ public class ContactFormPage {
         return this;
     }
 
+    // Back to the main page (needed to interact with things outside the iframe, e.g. scrolling or the chatbot).
     public void leave() {
         try {
             driver.switchTo().defaultContent();
@@ -51,6 +55,7 @@ public class ContactFormPage {
         }
     }
 
+    // The iframe element itself (used to check its size/position, e.g. mobile overflow).
     public WebElement iframe() {
         driver.switchTo().defaultContent();
         wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(FRAME)));
@@ -65,6 +70,7 @@ public class ContactFormPage {
     public WebElement phone()     { return find("input[type='tel']"); }
     public WebElement message()   { return find("textarea"); }
 
+    // Looks a field up by a short key (firstname, lastname, email, phone, message); lets data-driven tests pick fields by name.
     public WebElement field(String key) {
         return switch (key) {
             case "firstname" -> firstName();
@@ -76,10 +82,12 @@ public class ContactFormPage {
         };
     }
 
+    // Waits until the element is present inside the frame, then returns it.
     private WebElement find(String css) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(css)));
     }
 
+    // All visible inputs/textarea: used to verify the expected set of fields is rendered.
     public List<WebElement> visibleInputs() {
         return driver.findElements(By.cssSelector(
                 "input:not([type=hidden]):not([type=submit]):not([type=checkbox]), textarea")).stream()
@@ -89,6 +97,8 @@ public class ContactFormPage {
     // ---------- actions ----------
 
     /** Types (or pastes via JS for long / non-BMP text such as emoji) and fires input events. */
+    // Types text. Normal sendKeys for ordinary text; a JS value-setter for empty, very long, emoji or control-character
+    // input, because sendKeys is slow/unreliable for those (e.g. a TAB character would move focus to the next field).
     public void type(WebElement el, String text) {
         boolean needsJs = text.isEmpty() || text.length() > 300
                 || text.codePoints().anyMatch(cp -> cp > 0xFFFF || (cp < 32 && cp != 10)); // emoji, tab etc. would move focus / fail in sendKeys
@@ -107,16 +117,19 @@ public class ContactFormPage {
 
     public void type(String fieldKey, String text) { type(field(fieldKey), text); }
 
+    // Current value of an input (to assert what the field really accepted or trimmed).
     public String value(WebElement el) {
         String v = el.getAttribute("value");
         return v == null ? "" : v;
     }
 
+    // Moves focus away from a field (Tab) so the form runs its on-blur validation.
     public void blur(WebElement el) {
         el.sendKeys(Keys.TAB);
     }
 
     /** Fill every field with valid test data, except the ones named in {@code skip}. */
+    // Fills every field with valid data except the named ones; lets a test isolate ONE field under test.
     public void fillValidExcept(String... skip) {
         java.util.Set<String> s = java.util.Set.of(skip);
         if (!s.contains("firstname")) type(firstName(), "QA");
@@ -127,6 +140,8 @@ public class ContactFormPage {
     }
 
     /** Safe submit: blocked by the required First/Last name fields, so nothing is sent. */
+    // SAFE submit: throws unless First or Last name is empty, so the form's own validation blocks it and no lead is created.
+    // Uses a JS click because the floating chatbot can cover the real button.
     public void clickSubmit() {
         boolean blocked = value(firstName()).isBlank() || value(lastName()).isBlank();
         if (!blocked) {
@@ -138,6 +153,7 @@ public class ContactFormPage {
     }
 
     /** Sends the form for real. Only call from tests guarded by Config.ALLOW_SUBMIT. */
+    // Really submits to production. Only used by tests gated behind -DallowSubmit=true.
     public void clickSubmitForReal() {
         WebElement b = driver.findElement(By.cssSelector("input[type='submit'], button[type='submit']"));
         JavascriptExecutor js = (JavascriptExecutor) driver;
@@ -149,6 +165,7 @@ public class ContactFormPage {
 
     /** Visible validation / error message texts. */
     @SuppressWarnings("unchecked")
+    // Collects the visible validation messages shown by the form.
     public List<String> errors() {
         Object r = ((JavascriptExecutor) driver).executeScript(
                 "const vis = e => e.offsetParent !== null && e.getBoundingClientRect().height > 0;"
@@ -161,14 +178,17 @@ public class ContactFormPage {
         return (List<String>) r;
     }
 
+    // Convenience: true if any validation message is visible.
     public boolean hasErrors() { return !errors().isEmpty(); }
 
+    // True when the form shows its thank-you / success state.
     public boolean success() {
         String t = driver.findElement(By.tagName("body")).getText().toLowerCase();
         return t.contains("thank you") || t.contains("thanks for") || t.contains("we'll be in touch")
                 || t.contains("submitted successfully");
     }
 
+    // Text dump of the form's inputs, attached to the report for debugging.
     public String inventory() {
         StringBuilder sb = new StringBuilder();
         for (WebElement f : driver.findElements(By.cssSelector("input, textarea, select"))) {

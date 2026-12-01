@@ -9,6 +9,7 @@ import java.nio.file.Path;
 /** Writes environment.properties + categories.json so the Allure report shows run info and groups failures. */
 public class AllureSupport implements ISuiteListener {
 
+    // Runs once when the whole suite is finished, before the report is generated.
     @Override
     public void onFinish(ISuite suite) {
         try {
@@ -21,6 +22,7 @@ public class AllureSupport implements ISuiteListener {
                             + "Java=" + System.getProperty("java.version") + "\n"
                             + "Selenium=4.25.0\n"
                             + "Real form submissions=" + (Config.ALLOW_SUBMIT ? "ENABLED" : "disabled (skipped)") + "\n");
+            // categories.json groups failures: real website defects vs. test/environment problems vs. skipped
             Files.writeString(dir.resolve("categories.json"), """
                     [
                       {"name": "Website defects (assertion failed)", "matchedStatuses": ["failed"],

@@ -14,26 +14,35 @@ import org.testng.annotations.BeforeMethod;
 
 import java.time.Duration;
 
+/**
+ * Parent of every test class. Gives each test its own browser (created before, closed after),
+ * plus small helpers (open a page, wait for visibility, run JavaScript, rename a test in the report).
+ * Keeping this in one place means test classes contain only test logic, no setup/teardown.
+ */
 public abstract class BaseTest {
 
     // NOTE: TestNG shares ONE instance of a test class between parallel threads, so the driver and the
     // wait must never be instance fields. They live in thread-locals and are read through these accessors.
     private static final ThreadLocal<WebDriverWait> WAIT = new ThreadLocal<>();
 
+    // Returns the browser that belongs to the CURRENT thread (see DriverFactory).
     protected WebDriver driver() {
         return DriverFactory.get();
     }
 
+    // Explicit wait (20s) for the current thread; explicit waits are used instead of Thread.sleep to avoid flakiness.
     protected WebDriverWait waiter() {
         return WAIT.get();
     }
 
+    // Runs before EVERY test method: fresh browser per test = tests are isolated and can run in parallel.
     @BeforeMethod(alwaysRun = true)
     public void setUp() {
         WebDriver d = DriverFactory.start();
         WAIT.set(new WebDriverWait(d, Duration.ofSeconds(20)));
     }
 
+    // Runs after EVERY test (even on failure): attach evidence to Allure, then always close the browser.
     @AfterMethod(alwaysRun = true)
     public void tearDown(ITestResult result) {
         try {
@@ -44,6 +53,7 @@ public abstract class BaseTest {
                 Allure.addAttachment("Failure reason", result.getThrowable().toString());
             }
         } finally {
+            // remove thread-locals so a reused worker thread never sees a stale driver/wait
             WAIT.remove();
             DriverFactory.quit();
         }
@@ -57,6 +67,7 @@ public abstract class BaseTest {
         Allure.getLifecycle().updateTestCase(tc -> tc.setName(name));
     }
 
+    // Opens BASE_URL + path and waits until the page is usable.
     protected void open(String path) {
         driver().get(Config.BASE_URL + path);
         // EAGER load strategy returns early; wait for "complete" (page hydrated, click handlers attached),
@@ -69,6 +80,7 @@ public abstract class BaseTest {
         }
     }
 
+    // True if the element becomes visible within the wait time, false otherwise (never throws).
     protected boolean visible(By by) {
         try {
             waiter().until(ExpectedConditions.visibilityOfElementLocated(by));
@@ -78,6 +90,7 @@ public abstract class BaseTest {
         }
     }
 
+    // Runs JavaScript in the page; used when a normal Selenium click/type is blocked (e.g. covered by the chat widget).
     protected Object js(String script, Object... args) {
         return ((JavascriptExecutor) driver()).executeScript(script, args);
     }

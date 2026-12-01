@@ -1,5 +1,7 @@
+# CI pipeline: run the Selenium tests, build the Allure report, publish it to GitHub Pages, then email the result.
 name: IBOTIX QA - Selenium + Allure
 
+# Triggers: every push to main, pull requests, manual run from the Actions tab, and a daily scheduled run.
 on:
   push:
     branches: [main]
@@ -14,11 +16,14 @@ permissions:
   pages: write
   id-token: write
 
+# Only one Pages deployment at a time; a running deployment is never cancelled half-way.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Three jobs in sequence: test -> publish -> email (each one needs the previous).
 jobs:
+  # Job 1: run the automation suite and generate the report.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -29,8 +34,10 @@ jobs:
       broken: ${{ steps.summary.outputs.broken }}
       skipped: ${{ steps.summary.outputs.skipped }}
     steps:
+      # Get the repository code onto the runner.
       - uses: actions/checkout@v4
 
+      # Install Java 17 and cache Maven dependencies to speed up later runs.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,9 +49,11 @@ jobs:
         run: mvn -B clean test -Dheadless=true
         continue-on-error: true   # a failing test must not stop report generation / email
 
+      # Convert raw results (target/allure-results) into the HTML report.
       - name: Build Allure report
         run: mvn -B allure:report
 
+      # Read pass/fail counts from the report so the email subject and body can show them.
       - name: Read results summary
         id: summary
         run: |
@@ -63,11 +72,13 @@ jobs:
             echo "skipped=0" >> "$GITHUB_OUTPUT"
           fi
 
+      # Zipped copy of the report, stored as a downloadable artifact.
       - name: Zip report for the email attachment
         run: |
           cd target/site/allure-maven-plugin
           zip -qr "$GITHUB_WORKSPACE/allure-report.zip" .
 
+      # Keep results for 14 days; if: always() uploads them even when a step failed.
       - name: Upload raw results + zipped report (kept 14 days)
         uses: actions/upload-artifact@v4
         if: always()
@@ -78,11 +89,13 @@ jobs:
             allure-report.zip
           retention-days: 14
 
+      # Package the HTML report in the format GitHub Pages expects.
       - name: Upload report for GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: target/site/allure-maven-plugin
 
+  # Job 2: deploy the report to GitHub Pages (public URL).
   publish:
     needs: test
     runs-on: ubuntu-latest
@@ -98,11 +111,13 @@ jobs:
         continue-on-error: true
         uses: actions/deploy-pages@v4
 
+  # Job 3: send the summary email. always() makes it run even if tests failed (but not if the run was cancelled).
   email:
     needs: [test, publish]
     if: always() && needs.test.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
+      # SMTP via Gmail. Credentials come from encrypted repository secrets, never from the code.
       - name: Send report by email
         uses: dawidd6/action-send-mail@v3
         with:

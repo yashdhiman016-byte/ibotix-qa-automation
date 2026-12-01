@@ -12,6 +12,7 @@ import java.io.ByteArrayInputStream;
 public final class Steps {
     private Steps() {}
 
+    // Takes a PNG of the current page and attaches it to the Allure report.
     public static void screenshot(String name) {
         WebDriver d = DriverFactory.get();
         if (d == null) return;

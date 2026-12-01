@@ -2,9 +2,11 @@ package com.ibotix.utils;
 
 import java.util.List;
 
+/** Central place for run settings. Values come from -D system properties (e.g. -Dheadless=true) with safe defaults. */
 public final class Config {
     private Config() {}
 
+    // Reads a system property; falls back to the default when missing/blank/unresolved Maven placeholder like ${x}.
     private static String prop(String key, String def) {
         String v = System.getProperty(key);
         return (v == null || v.isBlank() || v.startsWith("${")) ? def : v;
